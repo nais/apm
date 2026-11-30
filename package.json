@@ -1,6 +1,6 @@
 {
   "name": "@navikt/apm",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "description": "Opinionated @grafana/faro-web-sdk wrapper with a Sentry-like DX for applications on nais",
   "license": "MIT",
   "type": "module",
