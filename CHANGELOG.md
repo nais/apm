@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.5](https://github.com/nais/apm/compare/apm-v0.7.4...apm-v0.7.5) (2026-11-30)
+
+
+### Bug Fixes
+
+* restore dual package publishing ([#111](https://github.com/nais/apm/issues/111)) ([63040e0](https://github.com/nais/apm/commit/63040e0a9b4da7e0f69094f738fc36a241666df4))
+
 ## [0.7.4](https://github.com/nais/apm/compare/apm-v0.7.3...apm-v0.7.4) (2026-11-30)
 
 
