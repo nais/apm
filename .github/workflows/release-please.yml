@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   # Manual re-publish escape hatch: (re)test, build and publish an already-created
-  # release to npmjs — e.g. if this publish job failed after release-please had
+  # release to both registries — e.g. if a publish job failed after release-please had
   # already cut the tag/release.
   workflow_dispatch:
     inputs:
@@ -50,7 +50,7 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   # ---------------------------------------------------------------------------
-  # Job B — publish to npmjs, gated on a release having just been created.
+  # Job B — publish to both registries, gated on a release having just been created.
   #
   # THE GITHUB_TOKEN GOTCHA (why this lives here and not in a separate
   # `release: published` workflow): a tag/Release created by the built-in
@@ -60,6 +60,7 @@ jobs:
   # THIS same run, gated on release-please's releases_created output.
   # ---------------------------------------------------------------------------
   publish:
+    name: Publish ${{ matrix.package }}
     needs: release-please
     # !cancelled() lets this run on a manual dispatch even though release-please
     # is skipped there. The tag guard below still gates it: auto-publish only when
@@ -68,9 +69,22 @@ jobs:
       !cancelled() &&
       (needs.release-please.outputs.releases_created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: '@navikt/apm'
+            registry: https://registry.npmjs.org
+            scope: '@navikt'
+            provenance: true
+          - package: '@nais/apm'
+            registry: https://npm.pkg.github.com
+            scope: '@nais'
+            provenance: false
     permissions:
       contents: read
       id-token: write
+      packages: write
     env:
       # Auto-release: the tag release-please just cut. Manual dispatch: the tag input.
       RELEASE_TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
@@ -88,8 +102,8 @@ jobs:
         with:
           node-version: '22.23.5'
           cache: pnpm
-          registry-url: https://registry.npmjs.org
-          scope: '@navikt'
+          registry-url: ${{ matrix.registry }}
+          scope: ${{ matrix.scope }}
 
       - name: Setup npm for trusted publishing
         run: npm install --global npm@11.11.0 --ignore-scripts
@@ -121,5 +135,35 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Publish to npmjs
-        run: npm publish --provenance --access public
+      - name: Prepare package for registry
+        env:
+          PACKAGE_NAME: ${{ matrix.package }}
+          PACKAGE_REGISTRY: ${{ matrix.registry }}
+        run: npm pkg set "name=$PACKAGE_NAME" "publishConfig.registry=$PACKAGE_REGISTRY"
+
+      - name: Check whether version is already published
+        id: published
+        env:
+          PACKAGE_NAME: ${{ matrix.package }}
+          PACKAGE_REGISTRY: ${{ matrix.registry }}
+          NODE_AUTH_TOKEN: ${{ matrix.scope == '@nais' && secrets.GITHUB_TOKEN || '' }}
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          RESULT="$RUNNER_TEMP/package-version.json"
+          ERRORS="$RUNNER_TEMP/package-version.err"
+          if npm view "$PACKAGE_NAME@$PKG_VERSION" version --registry="$PACKAGE_REGISTRY" --json > "$RESULT" 2> "$ERRORS"; then
+            node -e 'if (require(process.argv[1]) !== process.argv[2]) process.exit(1)' "$RESULT" "$PKG_VERSION"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$PACKAGE_NAME@$PKG_VERSION already exists; skipping publication."
+          elif node -e 'process.exit(require(process.argv[1]).error?.code === "E404" ? 0 : 1)' "$RESULT"; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            cat "$RESULT" "$ERRORS" >&2
+            exit 1
+          fi
+
+      - name: Publish package
+        if: steps.published.outputs.exists == 'false'
+        run: npm publish --provenance=${{ matrix.provenance }} --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ matrix.scope == '@nais' && secrets.GITHUB_TOKEN || '' }}

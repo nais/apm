@@ -1,4 +1,4 @@
-# @navikt/apm
+# APM — `@nais/apm` / `@navikt/apm`
 
 A drop-in browser telemetry SDK for applications running on [nais](https://nais.io). `@navikt/apm` wraps [`@grafana/faro-web-sdk`](https://github.com/grafana/faro-web-sdk) with a Sentry-like developer experience — zero-config initialization on nais, `captureException`/`captureMessage`/`setUser`-style APIs, mandatory PII scrubbing, a fixed console-capture bug, and opt-in session replay / crash snapshots — and ships everything to your team's self-hosted Grafana LGTM stack (Alloy `faro.receiver` → Loki/Tempo/Mimir) instead of a third-party SaaS.
 
@@ -6,25 +6,49 @@ A drop-in browser telemetry SDK for applications running on [nais](https://nais.
 
 ## Install
 
-`@navikt/apm` is published publicly on [npmjs](https://www.npmjs.com/package/@navikt/apm). Installing it locally or in CI requires no npm login, GitHub token, or special registry configuration when using the default npm registry.
+The same SDK is published under two names, with matching release versions:
+
+| Registry | Package | Import |
+| --- | --- | --- |
+| GitHub Packages | `@nais/apm` | `@nais/apm` or `@nais/apm/react` |
+| [npmjs](https://www.npmjs.com/package/@navikt/apm) | `@navikt/apm` | `@navikt/apm` or `@navikt/apm/react` |
+
+**Existing GitHub Packages users do not need to migrate.** Keep the `@nais/apm` dependency, imports, and registry configuration to receive updates.
+
+### GitHub Packages — `@nais/apm`
+
+Use this option if the app already uses GitHub Packages, particularly when its `@navikt` scope points there. Configure the app's `.npmrc`:
+
+```ini
+@nais:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
+
+Locally, set `NODE_AUTH_TOKEN` to a GitHub token with `read:packages`; never commit the token. In GitHub Actions, `GITHUB_TOKEN` can be used if the consuming repository has been granted access to the package and the job has `packages: read`.
+
+```sh
+pnpm add --save-exact @nais/apm
+# or: npm install --save-exact @nais/apm / yarn add --exact @nais/apm
+```
+
+Keep any existing `@navikt` registry mapping and authentication needed by other dependencies.
+
+### npmjs — `@navikt/apm`
+
+Installing this public package locally or in CI requires no npm login or token when using the default npm registry.
 
 ```sh
 pnpm add --save-exact @navikt/apm
 # or: npm install --save-exact @navikt/apm / yarn add --exact @navikt/apm
 ```
 
-If your project or user `.npmrc` routes `@navikt` to GitHub Packages (`@navikt:registry=https://npm.pkg.github.com`), override that setting for this installation:
+If your project, user, or CI configuration routes `@navikt` to GitHub Packages, use `@nais/apm` from GitHub Packages instead. Do not repoint the entire `@navikt` scope if other dependencies require GitHub Packages. There is no automatic registry fallback.
 
-```sh
-npm install --save-exact @navikt/apm --registry=https://registry.npmjs.org --@navikt:registry=https://registry.npmjs.org
-# or: pnpm add --save-exact @navikt/apm --registry=https://registry.npmjs.org --@navikt:registry=https://registry.npmjs.org
-```
-
-Do not remove the GitHub Packages configuration if other dependencies still need it. The source repository remains [nais/apm](https://github.com/nais/apm).
-
-When migrating from `@nais/apm`, replace the dependency with `@navikt/apm` and update imports, including `@nais/apm/react` to `@navikt/apm/react`.
+Switching between the two distributions is optional. If you switch, update the dependency name and all imports, including `/react`, and commit the updated lockfile. Both distributions use the same source repository, [nais/apm](https://github.com/nais/apm).
 
 ## Quickstart
+
+The examples below use `@navikt/apm` from npmjs. For GitHub Packages, replace `@navikt/apm` with `@nais/apm` in imports; the API is identical.
 
 ```ts
 // main.tsx — the canonical call: two code-time constants, everything else resolved
@@ -447,7 +471,9 @@ Trace headers are only ever sent to **nais-owned backends**: a non-overridable f
 init({ tracing: { propagateExtraOrigins: ['https://api.partner.example'] } });
 ```
 
-## React — `@navikt/apm/react`
+## React — `@nais/apm/react` / `@navikt/apm/react`
+
+The examples in this section use the npmjs name. For GitHub Packages, import the same helpers from `@nais/apm/react`.
 
 A separate entry point with React helpers. React and `react-router` are optional peer dependencies; importing this entry requires them (plus `@grafana/faro-react` for the React Router v6 wiring). The root `@navikt/apm` entry stays free of React and OpenTelemetry.
 
@@ -507,7 +533,7 @@ Planned for later `0.x` releases:
 
 ## Development
 
-Stable and beta releases are published to npmjs through GitHub Actions using OIDC trusted publishing.
+Stable and beta releases publish matching versions to npmjs as `@navikt/apm` using OIDC trusted publishing, and to GitHub Packages as `@nais/apm` using `GITHUB_TOKEN`. Each registry is published independently; rerunning a release skips versions already present so a failed publication can be retried without republishing the other registry.
 
 ```sh
 pnpm install
