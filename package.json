@@ -1,5 +1,5 @@
 {
-  "name": "@nais/apm",
+  "name": "@navikt/apm",
   "version": "0.7.3",
   "description": "Opinionated @grafana/faro-web-sdk wrapper with a Sentry-like DX for applications on nais",
   "license": "MIT",
@@ -17,7 +17,7 @@
     "url": "https://github.com/nais/apm/issues"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
+    "registry": "https://registry.npmjs.org",
     "access": "public"
   },
   "main": "./dist/index.js",
