@@ -507,7 +507,7 @@ Planned for later `0.x` releases:
 
 ## Development
 
-Stable and beta releases publish to npmjs using GitHub Actions OIDC trusted publishing, without an npm token. In the npm settings for `@navikt/apm`, register two GitHub Actions trusted publishers with organization `nais`, repository `apm`, and workflow filenames `release-please.yml` and `release-please-beta.yml`. No GitHub environment is used. Both trusted publishers must be configured before their respective publish workflows can authenticate; each new connection must complete its first successful publish within npm's two-day validation window.
+Stable and beta releases are published to npmjs through GitHub Actions using OIDC trusted publishing.
 
 ```sh
 pnpm install
