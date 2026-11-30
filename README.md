@@ -1,43 +1,34 @@
-# @nais/apm
+# @navikt/apm
 
-A drop-in browser telemetry SDK for applications running on [nais](https://nais.io). `@nais/apm` wraps [`@grafana/faro-web-sdk`](https://github.com/grafana/faro-web-sdk) with a Sentry-like developer experience — zero-config initialization on nais, `captureException`/`captureMessage`/`setUser`-style APIs, mandatory PII scrubbing, a fixed console-capture bug, and opt-in session replay / crash snapshots — and ships everything to your team's self-hosted Grafana LGTM stack (Alloy `faro.receiver` → Loki/Tempo/Mimir) instead of a third-party SaaS.
+A drop-in browser telemetry SDK for applications running on [nais](https://nais.io). `@navikt/apm` wraps [`@grafana/faro-web-sdk`](https://github.com/grafana/faro-web-sdk) with a Sentry-like developer experience — zero-config initialization on nais, `captureException`/`captureMessage`/`setUser`-style APIs, mandatory PII scrubbing, a fixed console-capture bug, and opt-in session replay / crash snapshots — and ships everything to your team's self-hosted Grafana LGTM stack (Alloy `faro.receiver` → Loki/Tempo/Mimir) instead of a third-party SaaS.
 
 > **Status: pre-1.0.** In active development and released continuously (see [Releases](https://github.com/nais/apm/releases) for the current version). The public API may still change before 1.0 — pin an exact version and expect breaking changes to land in minor releases until then. Feedback and issues are very welcome: [nais/apm/issues](https://github.com/nais/apm/issues).
 
 ## Install
 
-`@nais/apm` is published to the **GitHub Package Registry** (GHPR) under the `nais` org, not to npmjs.org (yet).
+`@navikt/apm` is published publicly on [npmjs](https://www.npmjs.com/package/@navikt/apm). Installing it locally or in CI requires no npm login, GitHub token, or special registry configuration when using the default npm registry.
 
-GHPR requires an authenticated request to resolve _any_ package under a scope — including public ones — so even though `@nais/apm` itself is public, installing it needs a GitHub [Personal Access Token](https://github.com/settings/tokens) with the **`read:packages`** scope. This is a one-time setup per machine/CI job.
+```sh
+pnpm add --save-exact @navikt/apm
+# or: npm install --save-exact @navikt/apm / yarn add --exact @navikt/apm
+```
 
-1. Create a classic PAT with the `read:packages` scope (fine-grained tokens work too, as long as they can read packages for the `nais` org).
-2. Add these two lines to your project's `.npmrc` (create the file if it doesn't exist):
+If your project or user `.npmrc` routes `@navikt` to GitHub Packages (`@navikt:registry=https://npm.pkg.github.com`), override that setting for this installation:
 
-   ```ini
-   @nais:registry=https://npm.pkg.github.com
-   //npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
-   ```
+```sh
+npm install --save-exact @navikt/apm --registry=https://registry.npmjs.org --@navikt:registry=https://registry.npmjs.org
+# or: pnpm add --save-exact @navikt/apm --registry=https://registry.npmjs.org --@navikt:registry=https://registry.npmjs.org
+```
 
-3. Export the token in your shell (or CI secret store) as `GITHUB_PACKAGES_TOKEN`:
+Do not remove the GitHub Packages configuration if other dependencies still need it. The source repository remains [nais/apm](https://github.com/nais/apm).
 
-   ```sh
-   export GITHUB_PACKAGES_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-   ```
-
-4. Install:
-
-   ```sh
-   pnpm add @nais/apm
-   # or: npm install @nais/apm / yarn add @nais/apm
-   ```
-
-> This friction is a GHPR limitation, not a `@nais/apm` design choice. A future move to npmjs.org (`npmjs.com/package/@nais/apm`) would let anyone `npm install @nais/apm` with no token at all — it's on the roadmap once the package is stable.
+When migrating from `@nais/apm`, replace the dependency with `@navikt/apm` and update imports, including `@nais/apm/react` to `@navikt/apm/react`.
 
 ## Quickstart
 
 ```ts
 // main.tsx — the canonical call: two code-time constants, everything else resolved
-import { init } from '@nais/apm';
+import { init } from '@navikt/apm';
 
 init({ app: 'my-app', namespace: 'my-team' });
 ```
@@ -52,7 +43,7 @@ app is served — see [Setup per serving architecture](#setup-per-serving-archit
 
 ```ts
 // Sentry-style usage anywhere in your app
-import { captureException, captureMessage, setUser, setContext } from '@nais/apm';
+import { captureException, captureMessage, setUser, setContext } from '@navikt/apm';
 
 try {
   await save(form);
@@ -74,7 +65,7 @@ That's it on nais: `init()` resolves app name, version, environment, and the col
 Initializes the SDK. Safe to call once; a second call warns and returns the existing instance.
 
 ```ts
-import { init } from '@nais/apm';
+import { init } from '@navikt/apm';
 
 init({
   // Each field resolves independently if omitted (see below). `namespace` (the
@@ -134,14 +125,14 @@ browser-side `init()` picks them up:
 
 ```tsx
 // app/layout.tsx (App Router) or _document.tsx <Head> (Pages Router)
-import { NaisMetaTags } from '@nais/apm/react';
+import { NaisMetaTags } from '@navikt/apm/react';
 
 <head>
   <NaisMetaTags />
 </head>
 
 // instrumentation-client.ts
-import { initNaisAPMClient } from '@nais/apm/react';
+import { initNaisAPMClient } from '@navikt/apm/react';
 initNaisAPMClient({ app: 'my-app', namespace: 'my-team' });
 ```
 
@@ -164,7 +155,7 @@ naiserator mounts `nais.json` (same payload, JSON) next to the `nais.js` module
 (nais/naiserator#687), so both are served from the web root.
 
 ```ts
-import { initFromConfigUrl } from '@nais/apm';
+import { initFromConfigUrl } from '@navikt/apm';
 
 // Fetches the served config, then initializes. Errors thrown while the fetch
 // is in flight are buffered and sent after init — nothing is lost. If the
@@ -176,7 +167,7 @@ Prefer the ESM module instead? Import it natively (keep it out of the bundle wit
 your bundler's ignore comment) and pass it through:
 
 ```ts
-import { init, fromNaisConfig } from '@nais/apm';
+import { init, fromNaisConfig } from '@navikt/apm';
 
 const cfg = await import(/* @vite-ignore */ /* webpackIgnore: true */ '/nais.js');
 init({ ...fromNaisConfig(cfg.default), namespace: 'my-team' });
@@ -202,7 +193,7 @@ until the platform serves config on a well-known URL.
 Sentry-compatible exception capture. Note: unlike Sentry, no event ID is returned (a Faro limitation).
 
 ```ts
-import { captureException } from '@nais/apm';
+import { captureException } from '@navikt/apm';
 
 try {
   risky();
@@ -238,7 +229,7 @@ This also covers errors the SDK captures automatically, not just explicit `captu
 ### `captureMessage(message, level?)`
 
 ```ts
-import { captureMessage } from '@nais/apm';
+import { captureMessage } from '@navikt/apm';
 
 captureMessage('fallback flow used', 'warning'); // 'fatal' | 'error' | 'warning' | 'log' | 'info' | 'debug'
 ```
@@ -248,7 +239,7 @@ captureMessage('fallback flow used', 'warning'); // 'fatal' | 'error' | 'warning
 NAV operates on **identities**, not emails — and identities are PII that must **not** reach the shared Loki instance (every team shares it). Pass only an **opaque, non-identifying** correlation key: a salted hash of the identity, never a raw NAV ident, fødselsnummer, email, or name.
 
 ```ts
-import { setUser, clearUser } from '@nais/apm';
+import { setUser, clearUser } from '@navikt/apm';
 
 setUser({ id: hashedSubject }); // hashedSubject = a salted hash, NOT an ident/fnr/email
 // ... on logout:
@@ -262,7 +253,7 @@ As a safety net, `setUser` defensively drops any `id`/`username`/`attributes` va
 Approximation of `Sentry.setTag` — Faro has no first-class tag/label concept, so the value rides along as context on every subsequent capture rather than as an indexed label.
 
 ```ts
-import { setTag } from '@nais/apm';
+import { setTag } from '@navikt/apm';
 
 setTag('featureFlag.newCheckout', true);
 ```
@@ -272,7 +263,7 @@ setTag('featureFlag.newCheckout', true);
 Attaches named context, flattened as `name.key`, to every subsequent capture. Pass `null` to remove a previously set context.
 
 ```ts
-import { setContext } from '@nais/apm';
+import { setContext } from '@navikt/apm';
 
 setContext('order', { id: '123', total: 499 });
 setContext('order', null); // remove it
@@ -283,7 +274,7 @@ setContext('order', null); // remove it
 Safe, documented entry points for **custom telemetry** — a thin wrapper over Faro's `pushMeasurement`/`pushEvent` so you don't have to reach for the raw `faro` instance. Both ride the same guarded transport as everything else, so the mandatory PII scrubbing (below) — including **NAV-ident redaction** on the string labels — runs on the way out.
 
 ```ts
-import { pushMeasurement, pushEvent } from '@nais/apm';
+import { pushMeasurement, pushEvent } from '@navikt/apm';
 
 // A numeric metric. `values` are numbers (the metric itself, never scrubbed).
 pushMeasurement('checkout_latency', { ms: 812 }, { context: { page: 'oversikt' } });
@@ -296,12 +287,12 @@ Do **not** put identities (NAV idents, fødselsnummer, emails, names) in the `co
 
 ### `captureFeedback(message, options?)`
 
-Free-text user feedback capture — no direct Sentry equivalent, this is `@nais/apm`'s own addition. Feedback is joined to the current session automatically, and optionally to a specific issue via `fingerprint`.
+Free-text user feedback capture — no direct Sentry equivalent, this is `@navikt/apm`'s own addition. Feedback is joined to the current session automatically, and optionally to a specific issue via `fingerprint`.
 
 > **Preview — internal-pilot only, not GA.** The free-text `message` lands in the shared Loki instance, so any UI you wire to this **must** show a clear "do not enter personal information" warning next to the input, and — like session replay — it is gated on the personvernombud process for citizen-facing use.
 
 ```ts
-import { captureFeedback } from '@nais/apm';
+import { captureFeedback } from '@navikt/apm';
 
 captureFeedback('The export button did nothing', {
   category: 'bug', // 'bug' | 'idea' | 'other', default 'other'
@@ -314,7 +305,7 @@ captureFeedback('The export button did nothing', {
 ### `isInitialized()`
 
 ```ts
-import { isInitialized } from '@nais/apm';
+import { isInitialized } from '@navikt/apm';
 
 if (!isInitialized()) {
   init();
@@ -323,12 +314,12 @@ if (!isInitialized()) {
 
 ### `markErrorCaptured(error)`
 
-For teams with their own React error boundary (instead of `ApmErrorBoundary` from `@nais/apm/react`) who call `captureException` directly. Marks an error as already reported so `NaisConsoleInstrumentation` doesn't report it a second time — React 19 logs every caught error via `console.error` (the default `onCaughtError`) before `componentDidCatch` runs, and the console instrumentation would otherwise treat that as a brand-new, unreported error.
+For teams with their own React error boundary (instead of `ApmErrorBoundary` from `@navikt/apm/react`) who call `captureException` directly. Marks an error as already reported so `NaisConsoleInstrumentation` doesn't report it a second time — React 19 logs every caught error via `console.error` (the default `onCaughtError`) before `componentDidCatch` runs, and the console instrumentation would otherwise treat that as a brand-new, unreported error.
 
 Call it from `getDerivedStateFromError`, not `componentDidCatch` — the console log happens in between, so marking it any later is too late:
 
 ```tsx
-import { captureException, markErrorCaptured } from '@nais/apm';
+import { captureException, markErrorCaptured } from '@navikt/apm';
 
 class MyErrorBoundary extends Component<Props, State> {
   static getDerivedStateFromError(error: Error) {
@@ -349,7 +340,7 @@ class MyErrorBoundary extends Component<Props, State> {
 Exposes the PII scrubber directly, e.g. if you want to sanitize a string before logging it yourself.
 
 ```ts
-import { scrubString } from '@nais/apm';
+import { scrubString } from '@navikt/apm';
 
 console.log(scrubString('contact me at user@example.com'));
 // -> "contact me at [email]"
@@ -456,14 +447,14 @@ Trace headers are only ever sent to **nais-owned backends**: a non-overridable f
 init({ tracing: { propagateExtraOrigins: ['https://api.partner.example'] } });
 ```
 
-## React — `@nais/apm/react`
+## React — `@navikt/apm/react`
 
-A separate entry point with React helpers. React and `react-router` are optional peer dependencies; importing this entry requires them (plus `@grafana/faro-react` for the React Router v6 wiring). The root `@nais/apm` entry stays free of React and OpenTelemetry.
+A separate entry point with React helpers. React and `react-router` are optional peer dependencies; importing this entry requires them (plus `@grafana/faro-react` for the React Router v6 wiring). The root `@navikt/apm` entry stays free of React and OpenTelemetry.
 
 **Error boundary** — catches render errors and reports them once through `captureException` (so they get the SDK's fingerprint/context pipeline):
 
 ```tsx
-import { ApmErrorBoundary } from '@nais/apm/react';
+import { ApmErrorBoundary } from '@navikt/apm/react';
 
 <ApmErrorBoundary fingerprint="checkout" fallback={<p>Something went wrong.</p>}>
   <Checkout />
@@ -476,7 +467,7 @@ There is also a `withApmErrorBoundary(Component, props?)` HOC.
 
 ```tsx
 import { createRoutesFromChildren, matchRoutes, Routes, useLocation, useNavigationType } from 'react-router-dom';
-import { enableApmReactRouterV6, ApmRoutes } from '@nais/apm/react';
+import { enableApmReactRouterV6, ApmRoutes } from '@navikt/apm/react';
 
 enableApmReactRouterV6({ createRoutesFromChildren, matchRoutes, Routes, useLocation, useNavigationType });
 ```
@@ -486,7 +477,7 @@ enableApmReactRouterV6({ createRoutesFromChildren, matchRoutes, Routes, useLocat
 ```tsx
 'use client';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useApmRouteTracking } from '@nais/apm/react';
+import { useApmRouteTracking } from '@navikt/apm/react';
 
 export function ApmRouteTracker() {
   useApmRouteTracking(usePathname(), useSearchParams());
@@ -498,7 +489,7 @@ export function ApmRouteTracker() {
 
 ```ts
 // instrumentation-client.ts
-import { initNaisAPMClient } from '@nais/apm/react';
+import { initNaisAPMClient } from '@navikt/apm/react';
 initNaisAPMClient({ namespace: 'my-team', tracing: true });
 ```
 
@@ -513,9 +504,10 @@ This package follows semver, but is **pre-1.0**: expect the public API to keep m
 Planned for later `0.x` releases:
 
 - **React Router v5/v7 & data routers** — route tracking currently covers React Router v6 and the Next.js App Router.
-- **Registry** — published to GitHub Package Registry only; a move to npmjs.org (dropping the `read:packages` token requirement for installs) is under consideration.
 
 ## Development
+
+Stable and beta releases are published to npmjs through GitHub Actions using OIDC trusted publishing.
 
 ```sh
 pnpm install

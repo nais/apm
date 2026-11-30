@@ -45,7 +45,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      packages: write
+      id-token: write
     env:
       RELEASE_TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
     steps:
@@ -60,10 +60,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: '22.12.0'
+          node-version: '22.23.5'
           cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: '@nais'
+          registry-url: https://registry.npmjs.org
+          scope: '@navikt'
+
+      - name: Setup npm for trusted publishing
+        run: npm install --global npm@11.11.0 --ignore-scripts
 
       - name: Verify prerelease package version matches release tag
         run: |
@@ -91,7 +94,5 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Publish beta to GitHub Package Registry
-        run: pnpm publish --no-git-checks --tag beta
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish beta to npmjs
+        run: npm publish --provenance --access public --tag beta
